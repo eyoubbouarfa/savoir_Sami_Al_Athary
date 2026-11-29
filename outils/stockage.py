@@ -9,6 +9,7 @@ va dans la première release qui a encore de la place.
     python3 outils/stockage.py supprimer NOM...         # retire des fichiers
     python3 outils/stockage.py noms                     # liste tous les fichiers rangés
 """
+import json
 import os
 import re
 import subprocess
@@ -42,6 +43,14 @@ def releases():
     return res
 
 
+def ecrire_index(rel):
+    """data/stockage.json : la liste des releases, lue par le serveur pour trouver un fichier (aucune limite de nombre)."""
+    f = Path(__file__).resolve().parent.parent / "data" / "stockage.json"
+    contenu = json.dumps({"etiquettes": list(rel)}, ensure_ascii=False)
+    if not f.exists() or f.read_text(encoding="utf-8") != contenu:
+        f.write_text(contenu, encoding="utf-8")
+
+
 def ou_est(nom, rel=None):
     rel = rel if rel is not None else releases()
     return next((t for t, noms in rel.items() if nom in noms), None)
@@ -61,6 +70,7 @@ def deposer(fichiers):
                 if gh("release", "view", t, check=False).returncode:
                     gh("release", "create", t, "--title", f"Cours : audios et PDF ({len(rel) + 1})", "--notes", NOTES, check=False)
                 rel[t] = []
+                ecrire_index(rel)
             r = gh("release", "upload", t, str(f), "--clobber", check=False)
             if r.returncode == 0:
                 rel[t].append(nom)

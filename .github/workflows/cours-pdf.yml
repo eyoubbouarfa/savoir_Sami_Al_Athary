@@ -82,7 +82,7 @@ jobs:
               d[i] = d.get(i, 0) + 1
           f.write_text(json.dumps(d, indent=1, sort_keys=True))
           PY
-            git add data/pdfs.json data/pdf_echecs.json
+            git add data/pdfs.json data/pdf_echecs.json data/stockage.json
             git diff --cached --quiet && exit 0
             git commit -qm "PDF des cours ${{ inputs.ids }}"
             git push -q && exit 0

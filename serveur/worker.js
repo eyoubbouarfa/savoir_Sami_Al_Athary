@@ -92,7 +92,19 @@ async function lireJeton(env, req) {
 // le temps que le robot GitHub le convertisse en mp3 et le range pour de bon. Il est écoutable tout de suite.
 const DEPOT = "eyoubbouarfa/savoir_Sami_Al_Athary";
 // Audios enregistrés, PDF et transcriptions : releases « cours », « cours-2 »… (1 000 fichiers max par release)
-const ETIQUETTES = ["cours", "cours-2", "cours-3", "cours-4", "cours-5"];
+// La liste à jour est publiée par les robots dans data/stockage.json (une nouvelle release s'ajoute toute seule).
+let stockage = { liste: ["cours", "cours-2"], lu: 0 };
+async function etiquettes() {
+  if (Date.now() - stockage.lu > 10 * 60 * 1000) {
+    try {
+      const r = await fetch("https://eyoubbouarfa.github.io/savoir_Sami_Al_Athary/data/stockage.json", { cf: { cacheTtl: 600 } });
+      if (r.ok) { const j = await r.json(); if (Array.isArray(j.etiquettes) && j.etiquettes.length) stockage.liste = j.etiquettes; }
+    } catch (e) {}
+    stockage.lu = Date.now();
+  }
+  const n = stockage.liste.length; // par sécurité, la suivante aussi (créée avant la mise à jour de la liste)
+  return [...stockage.liste, `cours-${n + 1}`];
+}
 const MAX_PARTIE = 24 * 1024 * 1024; // limite d'une valeur KV : 25 Mo
 const ID_OK = /^[a-z0-9-]{6,40}$/;
 const cleRobot = env => hmac(String(env.CODE_SAMI || ""), "robot");
@@ -263,7 +275,7 @@ async function routesCours(req, env, url) {
     const h = new Headers();
     if (req.headers.get("Range")) h.set("Range", req.headers.get("Range"));
     let r;
-    for (const t of ETIQUETTES) { // le fichier est dans l'une des releases : on essaie dans l'ordre
+    for (const t of await etiquettes()) { // le fichier est dans l'une des releases : on essaie dans l'ordre
       r = await fetch(`https://github.com/${DEPOT}/releases/download/${t}/${fichier}`, { headers: h, redirect: "follow", method: req.method });
       if (r.status !== 404) break;
     }

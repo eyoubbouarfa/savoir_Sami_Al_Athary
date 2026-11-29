@@ -64,7 +64,7 @@ jobs:
             cp /tmp/validations.json data/validations.json
             python3 outils/corriger.py --fichier /tmp/corrections.json
             python3 outils/liste_pdf.py
-            git add data/validations.json data/pdfs.json data/episodes.json data/series.json
+            git add data/validations.json data/pdfs.json data/episodes.json data/series.json data/stockage.json
             [ -f data/livres_ajoutes.json ] && git add data/livres_ajoutes.json
             git diff --cached --quiet && exit 0
             git commit -qm "Décisions de Sami sur les cours"

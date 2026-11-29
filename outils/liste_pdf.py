@@ -4,10 +4,12 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from stockage import releases  # noqa: E402
+from stockage import ecrire_index, releases  # noqa: E402
 
 RACINE = Path(__file__).resolve().parent.parent
-noms = [n for liste in releases().values() for n in liste]
+rel = releases()
+ecrire_index(rel)
+noms = [n for liste in rel.values() for n in liste]
 eps = {e["id"] for e in json.loads((RACINE / "data" / "episodes.json").read_text(encoding="utf-8"))}
 val_f = RACINE / "data" / "validations.json"
 retires = {int(i) for i, v in (json.loads(val_f.read_text(encoding="utf-8")) if val_f.exists() else {}).items() if v.get("statut") == "retire"}
