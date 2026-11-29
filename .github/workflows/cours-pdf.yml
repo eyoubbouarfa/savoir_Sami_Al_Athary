@@ -49,8 +49,7 @@ jobs:
         run: python outils/cours_pdf.py ${{ matrix.id }}
       - name: Ranger avec les audios
         run: |
-          gh release view cours >/dev/null 2>&1 || gh release create cours --title "Cours : audios et PDF" --notes "Audios enregistrés depuis l'appli, PDF et transcriptions des cours. Ne pas supprimer : l'appli lit les fichiers ici." || true
-          gh release upload cours "data/pdf/${{ matrix.id }}.pdf" "data/transcriptions/${{ matrix.id }}.json" --clobber
+          python3 outils/stockage.py deposer "data/pdf/${{ matrix.id }}.pdf" "data/transcriptions/${{ matrix.id }}.json"
 
   publier:
     needs: pdf
@@ -65,13 +64,25 @@ jobs:
       - uses: actions/checkout@v4
       - name: Mettre à jour la liste des PDF
         run: |
+          # Cours dont l'audio n'a pas pu être récupéré (retiré de SoundCloud…) : comptés, puis écartés après 3 échecs
+          gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100" \
+            --jq '.jobs[] | select(any(.steps[]; .name == "Transcrire (français seulement)" and .conclusion == "failure")) | .name' \
+            | grep -o '[0-9]\+' > /tmp/echecs.txt || true
           git config user.name "Eyoub Bouarfa"
           git config user.email "eyoubbouarfa@users.noreply.github.com"
           # La liste est recalculée à partir des fichiers rangés : en cas de conflit, on repart de la dernière version et on recalcule.
           for i in 1 2 3 4 5 6; do
             git fetch -q origin main && git reset -q --hard origin/main
             python3 outils/liste_pdf.py
-            git add data/pdfs.json
+            python3 - <<'PY'
+          import json, pathlib
+          f = pathlib.Path("data/pdf_echecs.json")
+          d = json.loads(f.read_text()) if f.exists() else {}
+          for i in pathlib.Path("/tmp/echecs.txt").read_text().split():
+              d[i] = d.get(i, 0) + 1
+          f.write_text(json.dumps(d, indent=1, sort_keys=True))
+          PY
+            git add data/pdfs.json data/pdf_echecs.json
             git diff --cached --quiet && exit 0
             git commit -qm "PDF des cours ${{ inputs.ids }}"
             git push -q && exit 0

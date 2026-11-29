@@ -23,12 +23,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from import_telegram import decouper, serie_de  # noqa: E402
 from series import SERIES  # noqa: E402
+from stockage import deposer  # noqa: E402
 
 RACINE = Path(__file__).resolve().parent.parent
 FICHIER = RACINE / "data" / "episodes.json"
 API = json.loads((RACINE / "data" / "api.json").read_text())["url"]
 CF = next(s for s in SERIES if s["code"] == "CF")
-ETIQUETTE = "cours"
 CANAL = "Sami_Athary"
 
 
@@ -98,9 +98,6 @@ def main():
         print("Aucun enregistrement à ranger.")
         return
     eps = json.loads(FICHIER.read_text(encoding="utf-8"))
-    subprocess.run(["gh", "release", "view", ETIQUETTE], capture_output=True).returncode == 0 or subprocess.run(
-        ["gh", "release", "create", ETIQUETTE, "--title", "Cours : audios et PDF", "--notes",
-         "Audios enregistrés depuis l'appli, PDF et transcriptions des cours. Ne pas supprimer : l'appli lit les fichiers ici."], check=True)
     ranges, nouveaux = [], []
     for c in attente:
         with tempfile.TemporaryDirectory() as d:
@@ -115,7 +112,7 @@ def main():
             filtre = "".join(f"[{i}:a]" for i in range(len(parties))) + f"concat=n={len(parties)}:v=0:a=1[a]"
             subprocess.run(["ffmpeg", "-v", "error", "-y", *entrees, "-filter_complex", filtre, "-map", "[a]",
                             "-ac", "1", "-ar", "44100", "-b:a", "48k", str(sortie)], check=True)
-            subprocess.run(["gh", "release", "upload", ETIQUETTE, str(sortie), "--clobber"], check=True)
+            deposer([sortie])  # outils/stockage.py : release « cours », « cours-2 »… selon la place
             ident = 3_000_000_000 + int(time.time()) - 1_700_000_000 + len(ranges)
             post = copie_telegram(sortie, c["titre"] or "Cours", duree_s(sortie), ident)
         s = serie_de(c["titre"]) or CF

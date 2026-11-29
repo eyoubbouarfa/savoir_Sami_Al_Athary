@@ -91,7 +91,8 @@ async function lireJeton(env, req) {
 // Chaque cours enregistré est envoyé en parties (une par reprise d'enregistrement) et gardé ici
 // le temps que le robot GitHub le convertisse en mp3 et le range pour de bon. Il est écoutable tout de suite.
 const DEPOT = "eyoubbouarfa/savoir_Sami_Al_Athary";
-const ETIQUETTE = "cours"; // audios enregistrés, PDF et transcriptions, tous au même endroit
+// Audios enregistrés, PDF et transcriptions : releases « cours », « cours-2 »… (1 000 fichiers max par release)
+const ETIQUETTES = ["cours", "cours-2", "cours-3", "cours-4", "cours-5"];
 const MAX_PARTIE = 24 * 1024 * 1024; // limite d'une valeur KV : 25 Mo
 const ID_OK = /^[a-z0-9-]{6,40}$/;
 const cleRobot = env => hmac(String(env.CODE_SAMI || ""), "robot");
@@ -261,7 +262,11 @@ async function routesCours(req, env, url) {
     const fichier = m[2], estPdf = m[3] === "pdf", estTexte = m[3] === "json";
     const h = new Headers();
     if (req.headers.get("Range")) h.set("Range", req.headers.get("Range"));
-    const r = await fetch(`https://github.com/${DEPOT}/releases/download/${ETIQUETTE}/${fichier}`, { headers: h, redirect: "follow", method: req.method });
+    let r;
+    for (const t of ETIQUETTES) { // le fichier est dans l'une des releases : on essaie dans l'ordre
+      r = await fetch(`https://github.com/${DEPOT}/releases/download/${t}/${fichier}`, { headers: h, redirect: "follow", method: req.method });
+      if (r.status !== 404) break;
+    }
     const out = new Headers(cors(req));
     for (const k of ["Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Last-Modified"]) if (r.headers.get(k)) out.set(k, r.headers.get(k));
     out.set("Content-Type", estPdf ? "application/pdf" : estTexte ? "application/json; charset=utf-8" : "audio/mpeg");

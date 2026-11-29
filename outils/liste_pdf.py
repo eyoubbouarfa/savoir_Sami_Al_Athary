@@ -1,11 +1,13 @@
 """Recalcule data/pdfs.json : les PDF réellement rangés, des cours existants, hors PDF retirés par Sami."""
 import json
-import subprocess
+import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).parent))
+from stockage import releases  # noqa: E402
+
 RACINE = Path(__file__).resolve().parent.parent
-noms = subprocess.run(["gh", "release", "view", "cours", "--json", "assets", "-q", ".assets[].name"],
-                      capture_output=True, text=True, check=True).stdout.split()
+noms = [n for liste in releases().values() for n in liste]
 eps = {e["id"] for e in json.loads((RACINE / "data" / "episodes.json").read_text(encoding="utf-8"))}
 val_f = RACINE / "data" / "validations.json"
 retires = {int(i) for i, v in (json.loads(val_f.read_text(encoding="utf-8")) if val_f.exists() else {}).items() if v.get("statut") == "retire"}

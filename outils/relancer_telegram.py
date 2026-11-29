@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+from stockage import telecharger  # noqa: E402
 RACINE = Path(__file__).resolve().parent.parent
 FICHIER = RACINE / "data" / "episodes.json"
 CANAL = "Sami_Athary"
@@ -24,7 +25,7 @@ def main():
     change = False
     for e in a_faire:
         nom = e["audio"].rsplit("/", 1)[-1]
-        if subprocess.run(["gh", "release", "download", "cours", "-p", nom, "-D", "/tmp", "--clobber"]).returncode:
+        if telecharger(nom, "/tmp"):
             continue
         titre = (f"{e['num']} " if e.get("num") is not None else "") + (e.get("titre") or "Cours")
         r = subprocess.run(["curl", "-sS", "-m", "600", "-F", f"chat_id=@{CANAL}", "-F", f"caption={titre}\n\nÉcouter et lire le cours dans l'appli (sans rien installer) : https://eyoubbouarfa.github.io/savoir_Sami_Al_Athary/#ep-{e['id']}", "-F", f"title={titre}",

@@ -27,7 +27,7 @@ jobs:
       - name: Récupérer les transcriptions
         run: |
           mkdir -p data/transcriptions
-          for i in ${{ inputs.ids }}; do gh release download cours -p "$i.json" -D data/transcriptions --clobber; done
+          for i in ${{ inputs.ids }}; do python3 outils/stockage.py telecharger "$i.json" data/transcriptions; done
       - name: Synthèse
         run: python outils/enrichir.py ${{ inputs.ids }}
       - name: Refaire les PDF et les ranger
@@ -35,5 +35,5 @@ jobs:
           for i in ${{ inputs.ids }}; do
             python outils/cours_pdf.py $i
             cp data/ia/$i.json "data/ia/$i.ia.json"
-            gh release upload cours "data/pdf/$i.pdf" "data/ia/$i.ia.json" --clobber
+            python3 outils/stockage.py deposer "data/pdf/$i.pdf" "data/ia/$i.ia.json"
           done

@@ -28,6 +28,9 @@ jobs:
           faits = set(json.load(open('data/pdfs.json')))
           val = json.load(open('data/validations.json'))
           faits |= {int(i) for i, v in val.items() if v.get('statut') == 'retire'}
+          # Audio introuvable 3 fois de suite (retiré de SoundCloud…) : on n'insiste plus.
+          try: faits |= {int(i) for i, n in json.load(open('data/pdf_echecs.json')).items() if n >= 3}
+          except FileNotFoundError: pass
           # Les audios publiés seulement sur Telegram ne sont pas téléchargeables : on les laisse de côté.
           eps = [e for e in json.load(open('data/episodes.json')) if e['id'] not in faits and 't.me/' not in e['audio']]
           eps.sort(key=lambda e: (e.get('date') or '', e['id']), reverse=True)
