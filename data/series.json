@@ -140,7 +140,7 @@
    "auteur": "",
    "type": "cours",
    "statut": "en cours",
-   "nb": 2
+   "nb": 3
   },
   {
    "id": "sira-resumee",
@@ -330,7 +330,7 @@
    "auteur": "",
    "type": "preche",
    "statut": "en cours",
-   "nb": 134
+   "nb": 135
   },
   {
    "id": "reponses-messager",
